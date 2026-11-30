@@ -39,8 +39,20 @@ function mesclarPerfisPadrao() {
   }
 }
 
-function recarregar() {
+function exigirDestrancado() {
   if (trancado) throw new Error("O app está trancado. Digite a senha.");
+}
+
+function esquecerEstado() {
+  config = null;
+  dados = [];
+  orcamentos = {};
+  recorrentes = [];
+  saldos = {};
+}
+
+function recarregar() {
+  exigirDestrancado();
   config = fin.carregarConfig(pasta);
   dados = fin.carregarDados(pasta, config.regras);
   orcamentos = fin.carregarOrcamentos(pasta);
@@ -180,7 +192,7 @@ function registrarPedidos() {
     if (!fin.senhaAtiva(pasta)) throw new Error("A senha não está ligada.");
     fin.trancarDeNovo();
     trancado = true;
-    dados = [];
+    esquecerEstado();
     return {};
   }));
 
@@ -219,9 +231,15 @@ function registrarPedidos() {
     return {};
   }));
 
-  ipcMain.handle("relatorio", (evento, mes, ano) => montarRelatorio(mes, ano));
+  ipcMain.handle("relatorio", (evento, mes, ano) => {
+    exigirDestrancado();
+    return montarRelatorio(mes, ano);
+  });
 
-  ipcMain.handle("resumo-anual", (evento, ano) => fin.resumoAnual(dados, ano));
+  ipcMain.handle("resumo-anual", (evento, ano) => {
+    exigirDestrancado();
+    return fin.resumoAnual(dados, ano);
+  });
 
   ipcMain.handle("exportar-csv", seguro(async (ids, nomeSugerido) => {
     const escolhidas = new Set(ids);
@@ -335,6 +353,7 @@ function registrarPedidos() {
   }));
 
   ipcMain.handle("cartoes", () => {
+    exigirDestrancado();
     const hoje = fin.hojeComoData();
     return config.perfis
       .filter((p) => p.tipo === "cartao")
